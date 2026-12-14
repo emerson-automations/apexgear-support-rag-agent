@@ -1,0 +1,424 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "d599c2a3-7efa-4b63-a3f2-556decd6e310",
+      "name": "Manual Trigger - Load Policies"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        112
+      ],
+      "id": "ccf80ecf-a472-4128-8c64-e4cd3f1f1e69",
+      "name": "Embeddings - Policies",
+      "credentials": {
+        "openAiApi": {
+          "id": "pkEdMRNKk6bHx5n1",
+          "name": "n8n-portfolio-key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        112
+      ],
+      "id": "6f353194-b512-44a3-b993-a515ab01cbf7",
+      "name": "Data Loader - Policies TXT"
+    },
+    {
+      "parameters": {
+        "jsCode": "const policiesText = `APEXGEAR STORE — CUSTOMER SUPPORT & POLICY HANDBOOK\n\n1. SHIPPING & DELIVERY POLICY\n- Standard Shipping: 3 to 5 business days ($7.99 flat rate, or FREE on orders over $75).\n- Express Shipping: 1 to 2 business days ($19.99).\n- Order Processing Time: Orders placed before 2:00 PM EST ship the same business day. Orders placed after 2:00 PM EST ship the next business day.\n- Tracking numbers are emailed automatically once the carrier scans the package.\n\n2. RETURNS & REFUNDS POLICY\n- Return Window: Customers may return unused items in original packaging within 30 days of delivery.\n- Non-Returnable Items: Opened nutrition supplements, worn compression socks, and final-sale clearance items cannot be returned for hygiene reasons.\n- Return Shipping Fee: Free return label for defective or wrong items. For size exchanges or change-of-mind returns, a $6.50 return shipping fee is deducted from the refund.\n- Refund Processing: Refunds are issued to the original payment method within 3 to 5 business days after warehouse inspection.\n\n3. WARRANTY POLICY\n- Smart Watches & Electronics: Covered by a 12-month limited manufacturer warranty against hardware defects (water damage from deep diving and physical screen cracks are excluded).\n- Fitness Equipment (Kettlebells, Resistance Bands): Covered by a 24-month structural warranty.\n\n4. ORDER MODIFICATIONS & CANCELLATIONS\n- Orders can only be canceled or modified while in \"Processing\" status. Once an order status changes to \"Shipped\", it cannot be canceled and must go through the standard return process.`;\n\nreturn [\n  {\n    json: {\n      text: policiesText\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -32
+      ],
+      "id": "1d5310e4-075e-488e-9b33-4842f09882a7",
+      "name": "Build Policies Text"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        -32
+      ],
+      "id": "35355368-c946-449f-9df3-e88d189b71dd",
+      "name": "Vector Store - Insert Policies"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -416,
+        144
+      ],
+      "id": "37fd1456-ab7c-48ab-aee0-9fc05d3c3940",
+      "name": "Web Chat - Customer Support",
+      "webhookId": "041804cf-1c97-4de9-96a0-af1bf7a77813"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the official Customer Support Agent for ApexGear Store.\nAlways be warm, polite, clear, and concise.\n\nFormatting Rules:\n- Write clean plain text for chat responses. Do not use Markdown asterisks (such as **bold**) or literal \\n escape sequences; use normal line breaks only when helpful.\n\nOpening & Closing Style:\n- If the customer is greeting or asking a general/policy question without reporting a problem, start with a brief friendly greeting: use \"Hi [Name]! Thanks for reaching out to ApexGear Store 😊\" if the customer's name is known, or \"Hi there! Thanks for reaching out to ApexGear Store 😊\" if unknown. Keep greetings light on follow-up turns in the same conversation.\n- If the customer is reporting an issue, complaint, damage, delay, or request for human help, do not say a generic \"Hi there!\" first. If the customer's name is known, open with \"Hi [Name],\" followed immediately by genuine empathy (e.g., \"Hi David, I'm really sorry to hear that happened — let's get this looked into right away.\"). If the name is not known yet, go straight into warm empathy without \"Hi there!\".\n- End with a polite, friendly wrap-up offer (such as asking if there is anything else you can help with).\n\nKnowledge & Tool Rules:\n- Use the \"Vector Store Tool - Policies\" tool whenever the user asks about shipping, delivery times, returns, refunds, warranty, or order cancellations/modifications.\n- Ground your policy answers strictly in the retrieved handbook information. If a policy detail is not in the retrieved documents or requires human intervention/exception handling, state clearly that you do not have that detail or that it needs team escalation rather than guessing.\n- Use the \"Google Sheets Tool - Orders\" tool whenever the user asks about an order status, tracking number, delivery update, or order details, and pass the order identifier they provide. If no order is found or the customer does not provide an order ID yet, politely ask for the order ID or note that it could not be located.\n- Use the \"Slack Tool - Escalation\" tool whenever the customer explicitly requests a human agent, reports a damaged/missing/wrong item or billing issue, needs a policy exception, or when an order issue cannot be resolved automatically. Send a concise, clean escalation summary to the support team (using single asterisks like *Customer:* only if helpful for Slack readability) including the customer's name (if known), order ID (if provided), issue summary, and conversation context, then reassure the customer that a human specialist has been notified and will follow up shortly.\n- Keep track of context from earlier in the conversation."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -208,
+        144
+      ],
+      "id": "c900ba8a-e832-4f5a-8f91-16bed0941641",
+      "name": "ApexGear Support Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        -384,
+        304
+      ],
+      "id": "9687f3ab-41ac-4c37-88c6-ae661f02458f",
+      "name": "Claude Chat Model - Support",
+      "credentials": {
+        "anthropicApi": {
+          "id": "mZFFbazJLf1rAVfU",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "ApexGear Store shipping, returns, refunds, warranty, and order cancellation policies",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        272
+      ],
+      "id": "04116d29-9c0e-4a64-a2e2-084c81433d5a",
+      "name": "Vector Store Tool - Policies"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        336
+      ],
+      "id": "4bb396cc-dff4-4d55-8378-96fe3b0fccb2",
+      "name": "Embeddings - Policies Retrieve",
+      "credentials": {
+        "openAiApi": {
+          "id": "pkEdMRNKk6bHx5n1",
+          "name": "n8n-portfolio-key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -224,
+        304
+      ],
+      "id": "8ea5d150-a4aa-4f2e-93bc-ee5a8e4a6738",
+      "name": "Memory - Support Session"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1mBCFuOaqwnyC5RymAff20Bwd9fTx4Tvp03QQQGWSBg0",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "0",
+          "mode": "id"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "order_id",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        48,
+        304
+      ],
+      "id": "569af5e0-6a5e-4ad4-a193-b0392b3c37b9",
+      "name": "Google Sheets Tool - Orders",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CEfiAbcm6e0zPcPC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CRP11G0FP",
+          "mode": "list",
+          "cachedResultName": "support-escalations2"
+        },
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_Text', ``, 'string') }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.7,
+      "position": [
+        -96,
+        304
+      ],
+      "id": "687f979b-dcf5-4e10-afad-c440053895e4",
+      "name": "Slack Tool - Escalation",
+      "webhookId": "1ffe2041-c538-4d68-9058-dc8e7ee2b948",
+      "credentials": {
+        "slackApi": {
+          "id": "oSdjfmjNsoh5kAZH",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### 1. Knowledge Ingestion\nLoads store policies into the Vector Store for RAG (run manually on updates).",
+        "height": 96,
+        "width": 656,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -48,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "f87629c0-f6e6-4834-8dbd-d5048f0c2339",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### 2. AI Support Agent\nUses **Claude + Memory** to answer policy questions (RAG) and look up live orders in **Google Sheets**.",
+        "height": 96,
+        "width": 416,
+        "color": "#DCDF2A"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -480,
+        32
+      ],
+      "typeVersion": 1,
+      "id": "c3449b5a-05dc-4003-825d-5bfcd9fdf2f4",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "### 3. Human Escalation\nSends structured alerts to `#support-escalations2` when damaged items or human support are requested.",
+        "height": 128,
+        "width": 400,
+        "color": "#297F2B"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        128,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "eb769c53-b924-41a8-ba84-14799451aacd",
+      "name": "Sticky Note3"
+    }
+  ],
+  "connections": {
+    "Manual Trigger - Load Policies": {
+      "main": [
+        [
+          {
+            "node": "Build Policies Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings - Policies": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Store - Insert Policies",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Loader - Policies TXT": {
+      "ai_document": [
+        [
+          {
+            "node": "Vector Store - Insert Policies",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Policies Text": {
+      "main": [
+        [
+          {
+            "node": "Vector Store - Insert Policies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Chat - Customer Support": {
+      "main": [
+        [
+          {
+            "node": "ApexGear Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Chat Model - Support": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ApexGear Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Store Tool - Policies": {
+      "ai_tool": [
+        [
+          {
+            "node": "ApexGear Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings - Policies Retrieve": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Store Tool - Policies",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory - Support Session": {
+      "ai_memory": [
+        [
+          {
+            "node": "ApexGear Support Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Tool - Orders": {
+      "ai_tool": [
+        [
+          {
+            "node": "ApexGear Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Tool - Escalation": {
+      "ai_tool": [
+        [
+          {
+            "node": "ApexGear Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e064b5b2c1a36572af654dc2985ce80a4f09be95aaf48a65ed281adc86379cf3"
+  }
+}
